@@ -156,6 +156,13 @@
 
         <DockPanel Grid.Row="4" Margin="0,10,0,0">
             <Button DockPanel.Dock="Right" Content="_About" Padding="8,2" Click="About_Click" />
+            <StackPanel x:Name="UpdateNotice" DockPanel.Dock="Right" Orientation="Horizontal"
+                        Margin="8,0" Visibility="Collapsed">
+                <Button x:Name="UpdateLink" Padding="8,2" Click="UpdateLink_Click"
+                        AutomationProperties.LiveSetting="Polite" ToolTip="Open GitHub Releases in your browser" />
+                <Button Content="×" Padding="6,2" Margin="2,0,0,0" Click="DismissUpdate_Click"
+                        AutomationProperties.Name="Dismiss this update" ToolTip="Dismiss this update" />
+            </StackPanel>
             <TextBlock x:Name="StatusText" FontSize="13" VerticalAlignment="Center"
                        AutomationProperties.LiveSetting="Polite" />
         </DockPanel>

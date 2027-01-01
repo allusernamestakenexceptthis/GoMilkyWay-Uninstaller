@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private DataGridColumn sortColumn;
     private ListSortDirection sortDirection = ListSortDirection.Descending;
     private bool sortChanged;
+    private Version? availableUpdate;
 
     public MainWindow() : this(new SortPreferences(Path.Combine(AppStorage.DirectoryPath, "sort-v1.json")))
     {
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         SearchBox.Focus();
+        _ = CheckForUpdateAsync();
         Task restoreSort = RestoreSortAsync();
         Task<DetailsCache?> loadCache = DetailsCache.LoadAsync();
         Task refresh = RefreshAsync();
@@ -91,6 +93,37 @@ public partial class MainWindow : Window
 
     private void About_Click(object sender, RoutedEventArgs e) =>
         new AboutWindow { Owner = this }.ShowDialog();
+
+    private async Task CheckForUpdateAsync()
+    {
+        availableUpdate = await Task.Run(ReleaseUpdates.FindAvailableAsync);
+        if (!IsLoaded || availableUpdate is null)
+            return;
+
+        UpdateLink.Content = $"Update available · {availableUpdate}";
+        UpdateNotice.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateLink_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var browser = Process.Start(new ProcessStartInfo(ReleaseUpdates.ReleasesUrl) { UseShellExecute = true });
+        }
+        catch (Win32Exception error)
+        {
+            ExplorerNotice.Message = $"Windows could not open GitHub Releases. {error.Message}";
+        }
+    }
+
+    private void DismissUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (availableUpdate is not { } version)
+            return;
+
+        ReleaseUpdates.Dismiss(version);
+        UpdateNotice.Visibility = Visibility.Collapsed;
+    }
 
     private async void Explorer_Click(object sender, RoutedEventArgs e)
     {

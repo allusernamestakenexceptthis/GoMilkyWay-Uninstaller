@@ -17,6 +17,8 @@ Get the package for your Windows PC from [GitHub Releases](../../releases). Both
 
 Both formats share settings and backup files for your Windows account. Removing the installed copy preserves those files.
 
+The app checks GitHub anonymously for a newer public release at most once a day. A newer version appears next to **About** and can be dismissed for that version. Open it to view the release in your browser and update manually. You can also open **About → GitHub Releases** at any time.
+
 The project source is [MIT-licensed](LICENSE). By using a Windows package, you agree to the [Microsoft terms](THIRD-PARTY.md) for the included Microsoft components. Copies of those terms and the third-party notices are in the application's `licenses` folder.
 
 ## Use
@@ -49,6 +51,8 @@ The benchmark runs seven read-only scans using the app's inventory and search co
 ## Releases
 
 The [Windows workflow](.github/workflows/windows.yml) builds on pull requests and pushes to `main`. A version tag such as `v0.1.0` builds self-contained x64 and Arm64 installers and portable ZIPs with SHA-256 checksums, then attaches them to a draft GitHub release.
+
+The [runtime security workflow](.github/workflows/runtime-security.yml) checks the latest stable release's bundled .NET 10 runtime each week and can also run on demand. When Microsoft's release metadata identifies a newer security patch, the workflow test-builds the published source on x64 and Arm64 and verifies that both runtime packs meet the required patch level. Review the workflow summary and cut a new release manually after verifying its packages contain the patched runtime. App-specific advisories are handled manually.
 
 To build both formats locally, install [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads) and run:
 

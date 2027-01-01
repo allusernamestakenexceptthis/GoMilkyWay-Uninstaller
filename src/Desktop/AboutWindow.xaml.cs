@@ -11,6 +11,7 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
+        ReleasesLink.NavigateUri = new Uri(ReleaseUpdates.ReleasesUrl);
         var assembly = typeof(AboutWindow).Assembly;
         var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             .Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3) ?? "0.1.0";

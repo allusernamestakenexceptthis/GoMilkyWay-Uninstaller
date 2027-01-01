@@ -1,0 +1,82 @@
+name: .NET runtime security
+
+on:
+  schedule:
+    - cron: '17 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-security
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the shipped runtime with Microsoft security releases
+        id: security
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($tag -notmatch '^v([0-9]+\.[0-9]+\.[0-9]+)$') {
+              throw 'Expected a stable release tag such as v0.1.0.'
+          }
+          $appVersion = $Matches[1]
+          $archive = "gomilkyway-uninstaller-$appVersion-win-x64.zip"
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern $archive --dir $env:RUNNER_TEMP
+          $metadata = Join-Path $env:RUNNER_TEMP 'dotnet-10-releases.json'
+          Invoke-WebRequest 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json' -OutFile $metadata -TimeoutSec 30
+          $candidate = ./scripts/find-runtime-security-update.ps1 -PortableZip (Join-Path $env:RUNNER_TEMP $archive) -ReleaseMetadata $metadata
+          if (!$candidate) {
+              Add-Content $env:GITHUB_STEP_SUMMARY "Release $tag includes the latest .NET 10 security patch."
+              return
+          }
+          Add-Content $env:GITHUB_OUTPUT "tag=$tag"
+          Add-Content $env:GITHUB_OUTPUT "runtime=$candidate"
+          Write-Output "::warning::Release $tag needs .NET security patch $candidate. A Windows rebuild will be tested."
+          Add-Content $env:GITHUB_STEP_SUMMARY "Release $tag needs .NET security patch $candidate."
+      - name: Check out the published source
+        if: steps.security.outputs.runtime != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.security.outputs.tag }}
+          path: shipped
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        if: steps.security.outputs.runtime != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test the security patch on x64 and Arm64
+        if: steps.security.outputs.runtime != ''
+        working-directory: shipped
+        shell: pwsh
+        env:
+          PATCH_VERSION: ${{ steps.security.outputs.runtime }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $minimumPatch = [version] $env:PATCH_VERSION
+          foreach ($architecture in @('win-x64', 'win-arm64')) {
+              $publish = Join-Path $env:RUNNER_TEMP "security-$architecture"
+              dotnet publish src/Desktop/Desktop.csproj -c Release -r $architecture --self-contained true --output $publish --warnaserror
+              $dependencies = Get-Content (Join-Path $publish 'GoMilkyWay.Uninstaller.deps.json') -Raw |
+                  ConvertFrom-Json -AsHashtable
+              foreach ($framework in @('NETCore', 'WindowsDesktop')) {
+                  $prefix = "runtimepack.Microsoft.$framework.App.Runtime.$architecture/"
+                  $pack = @($dependencies.libraries.Keys | Where-Object { $_.StartsWith($prefix) })
+                  if ($pack.Count -ne 1 -or [version] $pack[0].Substring($prefix.Length) -lt $minimumPatch) {
+                      throw "The $framework runtime for $architecture did not meet the required security patch $minimumPatch."
+                  }
+              }
+          }
+          Add-Content $env:GITHUB_STEP_SUMMARY "Both Windows builds passed and include runtime packs at or above $minimumPatch. Review and publish a new version using the Windows release workflow."
