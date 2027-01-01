@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>GoMilkyWay.Uninstaller</AssemblyName>
+    <Product>GoMilkyWay Uninstaller</Product>
+    <Authors>Ari Adari</Authors>
+    <Version>0.1.0</Version>
+    <RootNamespace>BetterUninstaller.Desktop</RootNamespace>
+    <ApplicationIcon>Assets\BetterUninstaller.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Inventory\Inventory.csproj" />
+    <Resource Include="Assets\BetterUninstaller.ico" />
+  </ItemGroup>
+</Project>

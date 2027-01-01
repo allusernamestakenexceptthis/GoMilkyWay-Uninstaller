@@ -1,0 +1,17 @@
+GoMilkyWay Uninstaller setup terms
+
+GoMilkyWay Uninstaller's own source code is distributed under the MIT License.
+The application includes Microsoft .NET and Windows SDK components that have
+separate Microsoft license terms.
+
+By selecting "I accept the agreement", you agree to the following terms for
+the included Microsoft components:
+
+  Microsoft .NET Library License
+  https://dotnet.microsoft.com/dotnet_library_license.htm
+
+  Microsoft Windows SDK License
+  https://aka.ms/WinSDKLicenseURL
+
+Please review both terms before accepting. Copies of the terms and third-party
+notices are included in the installed application's licenses folder.

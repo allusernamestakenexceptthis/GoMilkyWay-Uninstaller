@@ -1,0 +1,27 @@
+<Window x:Class="BetterUninstaller.Desktop.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About GoMilkyWay Uninstaller" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"
+        FocusManager.FocusedElement="{Binding ElementName=CloseButton}">
+    <StackPanel Margin="24">
+        <DockPanel LastChildFill="True">
+            <Image Source="Assets/BetterUninstaller.ico" Width="48" Height="48" Margin="0,0,12,0" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="GoMilkyWay Uninstaller" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="VersionText" />
+            </StackPanel>
+        </DockPanel>
+        <TextBlock Margin="0,16,0,0" Text="By Ari Adari. Built with assistance from GPT 6.2 Sol." TextWrapping="Wrap" />
+        <TextBlock Margin="0,6,0,0" Text="Licensed under the MIT License." />
+        <TextBlock Margin="0,14,0,0">
+            <Hyperlink NavigateUri="https://github.com/allusernamestakenexceptthis" RequestNavigate="Link_RequestNavigate">Ari Adari on GitHub</Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,6,0,0">
+            <Hyperlink NavigateUri="https://gomilkyway.com/" RequestNavigate="Link_RequestNavigate">gomilkyway.com</Hyperlink>
+        </TextBlock>
+        <TextBlock x:Name="LinkStatus" TextWrapping="Wrap" />
+        <Button x:Name="CloseButton" Content="Close" IsCancel="True" IsDefault="True" MinWidth="90"
+                HorizontalAlignment="Right" Margin="0,18,0,0" />
+    </StackPanel>
+</Window>

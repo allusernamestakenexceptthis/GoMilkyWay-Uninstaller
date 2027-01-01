@@ -1,0 +1,46 @@
+<Window x:Class="BetterUninstaller.Desktop.CleanupListingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Review stale Windows listings" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"
+        FocusManager.FocusedElement="{Binding ElementName=CancelButton}" PreviewKeyDown="Window_PreviewKeyDown">
+    <StackPanel Margin="24">
+        <TextBlock Text="Clean up Windows app listings?" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock x:Name="FolderText" Margin="0,8,0,0" TextWrapping="Wrap" />
+        <Border x:Name="WarningPanel" Margin="0,14,0,0" Padding="12,10" BorderThickness="1" CornerRadius="4"
+                Background="#521F27" BorderBrush="#F38C95" TextElement.Foreground="#FFF3F4">
+            <StackPanel>
+                <TextBlock Text="This changes the Windows registry" FontWeight="SemiBold" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Selected entries will disappear from Windows’ app list, along with their uninstall and repair options there. The vendor may still track those packages separately." />
+                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="A backup is saved before removal. It restores the Windows listings only. Entries for all users may require administrator approval." />
+            </StackPanel>
+        </Border>
+        <DockPanel Margin="0,14,0,6">
+            <Button x:Name="SelectAllButton" DockPanel.Dock="Right" Content="Select all" Click="SelectAll_Click" />
+            <TextBlock x:Name="SelectionText" VerticalAlignment="Center" />
+        </DockPanel>
+        <ListBox x:Name="Entries" MaxHeight="235" HorizontalContentAlignment="Stretch"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Listings to remove">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox IsChecked="{Binding Selected}" Margin="2,4" VerticalContentAlignment="Top"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Listing.Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Opacity="0.8" FontSize="12" />
+                            <TextBlock Text="{Binding Listing.Folder}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Listing.Folder}" FontSize="12" Opacity="0.8" />
+                        </StackPanel>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="CancelButton" Content="Cancel" MinWidth="94" IsCancel="True" IsDefault="True" />
+            <Button x:Name="ConfirmButton" Content="Remove selected listings" Margin="8,0,0,0" Padding="12,5"
+                    Click="Confirm_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

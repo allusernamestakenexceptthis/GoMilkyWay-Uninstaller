@@ -1,0 +1,56 @@
+<Window x:Class="BetterUninstaller.Desktop.ConfirmUninstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Confirm uninstall" Width="450" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"
+        FocusManager.FocusedElement="{Binding ElementName=CancelButton}" PreviewKeyDown="Window_PreviewKeyDown">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="Prompt" Text="Uninstall this app?" FontWeight="SemiBold" FontSize="22" />
+        <TextBlock x:Name="AppName" Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="AppDetails" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="AppLocation" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+        <Border x:Name="DeletionWarning" Margin="0,16,0,0" Padding="12,10"
+                Background="#521F27" BorderBrush="#F38C95" BorderThickness="1" CornerRadius="4"
+                TextElement.Foreground="#FFF3F4" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="This cannot be undone" FontWeight="SemiBold" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Deleting this folder permanently removes all its contents. Back up any files you need before continuing." />
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="Scope" Margin="0,12,0,0" TextWrapping="Wrap" />
+        <Expander x:Name="RelatedApps" Margin="0,10,0,0" Visibility="Collapsed">
+            <Expander.Header>
+                <TextBlock x:Name="RelatedAppsLabel" TextDecorations="Underline" />
+            </Expander.Header>
+            <ListBox x:Name="RelatedAppsList" Margin="0,8,0,0" MaxHeight="220"
+                     AutomationProperties.Name="Related Windows app entries"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="2,3">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="{Binding Version}" Margin="8,0,0,0" Opacity="0.75" />
+                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding InstallPath}"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallPath}"
+                                       FontSize="12" Opacity="0.75" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Expander>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="CancelButton" Content="Cancel" MinWidth="94" IsCancel="True" IsDefault="True" />
+            <Button x:Name="ConfirmButton" Margin="8,0,0,0" Content="Uninstall" MinWidth="94"
+                    Click="Confirm_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

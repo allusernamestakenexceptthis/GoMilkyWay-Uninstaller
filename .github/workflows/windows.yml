@@ -1,0 +1,107 @@
+name: Windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build BetterUninstaller.slnx --configuration Release --warnaserror
+
+  package:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-2025
+    strategy:
+      matrix:
+        runtime: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install pinned Inno Setup compiler
+        shell: pwsh
+        run: |
+          $bootstrap = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          $installDir = Join-Path $env:RUNNER_TEMP 'inno-setup-6.7.4'
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+          $expectedHash = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          Invoke-WebRequest -Uri $url -OutFile $bootstrap -TimeoutSec 60
+          if ((Get-FileHash -LiteralPath $bootstrap -Algorithm SHA256).Hash -ne $expectedHash) {
+              throw 'The Inno Setup download checksum did not match.'
+          }
+          $process = Start-Process -FilePath $bootstrap -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
+              '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/SP-', ('/DIR="' + $installDir + '"')
+          )
+          $compiler = Join-Path $installDir 'ISCC.exe'
+          if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
+              throw "Installing the Inno Setup compiler failed (exit code $($process.ExitCode))."
+          }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "INNO_COMPILER=$compiler"
+      - name: Package Windows installer and portable ZIP
+        shell: pwsh
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: ./scripts/package-windows.ps1 -Runtime $env:RUNTIME -Version ($env:GITHUB_REF_NAME.Substring(1)) -WithInstaller -InstallerCompiler $env:INNO_COMPILER
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.runtime }}
+          path: |
+            artifacts/release/*.zip
+            artifacts/release/*-setup.exe
+            artifacts/release/*.sha256
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Create or update draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = @(Get-ChildItem -LiteralPath release -File)
+          if ($assets.Count -ne 8) { throw 'Expected two installers, two portable ZIPs, and four SHA-256 checksum files.' }
+          $paths = $assets.FullName
+          $existing = gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+              if (-not ($existing | ConvertFrom-Json).isDraft) { throw 'This release has already been published.' }
+              gh release upload $env:GITHUB_REF_NAME @paths --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+              $notes = @'
+          Use Setup for a per-user installation with a Start menu shortcut. Use the portable ZIP to run the app from an extracted folder.
+
+          These Windows packages contain Microsoft components. By using a package, you agree to the Microsoft license terms included in its licenses folder. The project source is MIT-licensed.
+          '@
+              $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+              Set-Content -LiteralPath $notesFile -Value $notes
+              $options = @('--draft', '--verify-tag', '--generate-notes', '--notes-file', $notesFile)
+              if ($env:GITHUB_REF_NAME.Contains('-')) { $options += '--prerelease' }
+              gh release create $env:GITHUB_REF_NAME @paths --repo $env:GITHUB_REPOSITORY @options
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
