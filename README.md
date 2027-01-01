@@ -2,6 +2,8 @@
 
 A fast, searchable Windows 11 app manager for desktop and Store/MSIX apps. Browse and filter your installed apps, run their uninstallers, and review leftovers when an uninstall fails.
 
+I built GoMilkyWay Uninstaller because opening **Settings → Apps → Installed apps** on my Windows 11 PC with thousands of installed apps could leave Settings unresponsive. GoMilkyWay loads the inventory in the background, so you can start searching before the full list is ready. You can scan for missing sizes and drive locations when you need them.
+
 ![GoMilkyWay Uninstaller in dark mode, showing a sample inventory sorted by size](docs/screenshot.png)
 
 *Sample inventory with fictional apps.*
